@@ -1,0 +1,39 @@
+:root{--bg:#faf7f0;--ink:#16140e;--mute:#5a564c;--accent:#960018;--line:color-mix(in srgb,var(--ink) 14%,transparent);--fd:"Playfair Display",serif;--fb:"Spectral",system-ui,sans-serif;}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--fb);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;--bar:34px;padding-top:var(--bar)}
+a{color:inherit}img,svg{display:block}
+.demo-bar{position:fixed;top:0;left:0;right:0;height:var(--bar);z-index:90;display:flex;align-items:center;justify-content:center;padding:0 12px;background:#111;color:#f3f3f3;font:500 12px/1.2 system-ui,sans-serif;text-align:center}
+.demo-bar span{display:block}.demo-bar b{color:#ffd28a}
+.foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:26px clamp(16px,4vw,48px) 40px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+.js [data-reveal]{transition:opacity .8s ease,transform .8s ease}
+.js [data-reveal]:not(.is-revealed){opacity:0;transform:translateY(18px);animation:revealSafety 0s 3.5s forwards}
+@keyframes revealSafety{to{opacity:1;transform:none}}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media (max-width:600px){body{--bar:44px}}
+@media (prefers-reduced-motion:reduce){.mq-track,.b-mq div,.wv,.splash span,.t-slide{animation:none!important}}
+
+.np-mast,.np{max-width:960px;margin:0 auto;padding:0 16px}
+.np-mast{text-align:center;padding-top:26px}
+.hair{border-top:1px solid var(--ink);margin:10px 0}.hair--double{border-top:4px double var(--ink)}
+.np-top{display:flex;justify-content:space-between;font-family:var(--fb);font-variant:small-caps;letter-spacing:.08em;font-size:14px;margin:6px 0;color:var(--mute)}
+.np-brand{display:block;font-family:var(--fd);font-weight:900;font-size:clamp(38px,8.5vw,96px);line-height:1;letter-spacing:-.01em;text-decoration:none;padding:12px 0 6px}
+.issue{font-variant:small-caps;letter-spacing:.1em;color:var(--mute);margin:0}
+.lead{padding:30px 0 10px}.kicker{font-variant:small-caps;letter-spacing:.16em;color:var(--accent);font-weight:600;margin:0 0 8px}
+.huge{font-family:var(--fd);font-weight:800;font-size:clamp(2.2rem,6vw,4.6rem);line-height:1.02;text-wrap:balance;margin:0 0 14px}
+.huge em{font-style:italic;font-weight:500}
+.deck{font-size:20px;font-style:italic;color:var(--mute);margin:0 0 22px;max-width:46ch}
+.cols{column-count:3;column-gap:28px;column-rule:1px solid var(--ink);text-align:justify;hyphens:auto;font-size:17px;line-height:1.6}
+.cols p{margin:0 0 12px}.dropcap{float:left;font-family:var(--fd);font-weight:900;font-size:4.6em;line-height:.78;padding:.05em .08em 0 0}
+.col-q{font-style:italic;break-inside:avoid;border-block:1px solid var(--line);padding:8px 0}.col-q span{display:block;font-style:normal;font-variant:small-caps;color:var(--mute);font-size:14px}
+.np-pq{font-family:var(--fd);font-style:italic;font-size:clamp(22px,3vw,32px);line-height:1.3;text-align:center;padding:36px 8%;position:relative}
+.np-pq span{display:block;font-size:90px;line-height:.5;color:var(--accent)}
+.sc{font-family:var(--fd);font-size:28px;margin:20px 0 20px;text-align:center;font-variant:small-caps;letter-spacing:.06em}
+.brief-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+.brief{padding:0 14px;border-left:1px solid var(--ink)}.brief:first-child{border-left:0;padding-left:0}
+.brief-ph{aspect-ratio:1;background:#e8e4da;display:grid;place-items:center;filter:grayscale(1)}.brief-ph svg{width:52%;fill:#57534a}
+.brief h3{font-family:var(--fd);font-size:22px;margin:10px 0 4px}.brief p{margin:0;font-size:15px;color:var(--mute)}
+.np-visit{text-align:center;padding-bottom:40px}.addr{font-size:19px;margin:0 0 18px}
+.cta{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{display:inline-flex;padding:12px 18px;background:var(--ink);color:var(--bg);text-decoration:none;font-variant:small-caps;letter-spacing:.08em;font-size:16px;transition:background .2s}
+.btn:hover{background:var(--accent)}.btn--ghost{background:transparent;color:var(--ink);border:1px solid var(--ink)}.btn--ghost:hover{color:var(--bg)}
+@media (max-width:760px){.cols{column-count:1}.brief-grid{grid-template-columns:1fr 1fr;gap:18px}.brief{border:0;padding:0}.np-top{font-size:11px}}
