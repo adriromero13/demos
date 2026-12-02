@@ -1,101 +1,112 @@
 (function () {
   "use strict";
-  var data = window.__BRAND__ || {};
   var reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var fine = window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches;
   function $(s, c) { return (c || document).querySelector(s); }
   function $$(s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); }
-  function safe(fn, name) { try { fn(); } catch (e) { console.warn("[" + name + "] failed:", e); } }
+  function safe(fn, n) { try { fn(); } catch (e) { console.warn("[" + n + "] failed:", e); } }
 
-  function initSplash() {
-    var sp = $("[data-splash]"); if (!sp) return;
-    var hide = function () { sp.classList.add("is-out"); };
-    if (document.readyState === "complete") setTimeout(hide, 500);
-    else window.addEventListener("load", function () { setTimeout(hide, 350); });
-    setTimeout(hide, 3500);
+  // Header: solid after hero, hides on scroll down, shows on scroll up
+  function initHeader() {
+    var h = $("[data-header]"); if (!h) return;
+    var last = 0;
+    function on() {
+      var y = window.scrollY;
+      h.classList.toggle("is-solid", y > 60);
+      h.classList.toggle("is-hidden", y > 400 && y > last && !document.body.classList.contains("menu-open"));
+      last = y;
+    }
+    on(); window.addEventListener("scroll", on, { passive: true });
   }
 
-  function initNav() {
-    var nav = $("[data-nav]"); if (!nav) return;
-    var on = function () { nav.classList.toggle("is-solid", window.scrollY > 40); };
-    on(); window.addEventListener("scroll", on, { passive: true });
+  function initMenu() {
+    var btn = $("[data-menu-btn]"), menu = $("[data-menu]"); if (!btn || !menu) return;
+    function set(open) {
+      document.body.classList.toggle("menu-open", open);
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    btn.addEventListener("click", function () { set(!document.body.classList.contains("menu-open")); });
+    $$("a", menu).forEach(function (a) { a.addEventListener("click", function () { set(false); }); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") set(false); });
   }
 
   function initReveals() {
     var els = $$("[data-reveal]");
-    if (!("IntersectionObserver" in window)) { els.forEach(function (e) { e.classList.add("is-revealed"); }); return; }
+    if (!("IntersectionObserver" in window)) { els.forEach(function (e) { e.classList.add("is-in"); }); return; }
     var io = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("is-revealed"); io.unobserve(e.target); } });
-    }, { threshold: 0.01, rootMargin: "0px 0px -2% 0px" });
-    els.forEach(function (e, i) { e.style.transitionDelay = (i % 4) * 70 + "ms"; io.observe(e); });
-    setTimeout(function () { $$("[data-reveal]:not(.is-revealed)").forEach(function (e) { if (e.getBoundingClientRect().top < innerHeight) e.classList.add("is-revealed"); }); }, 2500);
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); } });
+    }, { threshold: 0.01, rootMargin: "0px 0px -6% 0px" });
+    els.forEach(function (e) { io.observe(e); });
+    setTimeout(function () { $$("[data-reveal]:not(.is-in)").forEach(function (e) { if (e.getBoundingClientRect().top < innerHeight) e.classList.add("is-in"); }); }, 2500);
   }
 
-  function initTilt() {
-    if (!fine) return;
-    $$("[data-tilt]").forEach(function (el) {
-      var max = parseFloat(el.getAttribute("data-tilt")) || 7;
-      el.addEventListener("pointermove", function (ev) {
-        var r = el.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width - .5, y = (ev.clientY - r.top) / r.height - .5;
-        el.style.transform = "perspective(900px) rotateX(" + (-y * max) + "deg) rotateY(" + (x * max) + "deg) translateY(-4px)";
-        el.style.setProperty("--hx", (x + .5) * 100 + "%"); el.style.setProperty("--hy", (y + .5) * 100 + "%");
+  // One rAF loop for parallax (max ~40px shift)
+  function initParallax() {
+    var els = $$("[data-speed]"); if (!els.length) return;
+    var ticking = false;
+    function frame() {
+      var vh = innerHeight;
+      els.forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        if (r.bottom < -100 || r.top > vh + 100) return;
+        var p = (r.top + r.height / 2 - vh / 2) / vh;
+        var s = parseFloat(el.getAttribute("data-speed")) || 0.1;
+        el.style.transform = "translate3d(0," + Math.max(-40, Math.min(40, -p * s * 100)) + "px,0)";
       });
-      el.addEventListener("pointerleave", function () { el.style.transform = ""; });
-    });
-  }
-
-  function initRotator() {
-    var box = $("[data-rotator]"); if (!box) return;
-    var items = $$("[data-slide]", box); if (items.length < 2) return;
-    var dots = $$("[data-dot]", box), i = 0, t;
-    function show(n) { i = (n + items.length) % items.length; items.forEach(function (s, k) { s.classList.toggle("is-active", k === i); }); dots.forEach(function (d, k) { d.classList.toggle("is-active", k === i); }); }
-    dots.forEach(function (d, k) { d.addEventListener("click", function () { show(k); restart(); }); });
-    function restart() { clearInterval(t); if (!reduced) t = setInterval(function () { show(i + 1); }, 6500); }
-    show(0); restart();
-  }
-
-  function initProgress() {
-    var bar = $("[data-progress]"); if (!bar) return;
-    var on = function () { var h = document.documentElement; var p = h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight); bar.style.transform = "scaleX(" + p + ")"; };
-    on(); window.addEventListener("scroll", on, { passive: true });
+      ticking = false;
+    }
+    window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }, { passive: true });
+    frame();
   }
 
   function initMagnetic() {
     if (!fine) return;
     $$("[data-magnetic]").forEach(function (b) {
-      b.addEventListener("pointermove", function (e) { var r = b.getBoundingClientRect(); b.style.transform = "translate(" + (e.clientX - r.left - r.width / 2) * .2 + "px," + (e.clientY - r.top - r.height / 2) * .2 + "px)"; });
+      b.addEventListener("pointermove", function (e) { var r = b.getBoundingClientRect(); b.style.transform = "translate(" + (e.clientX - r.left - r.width / 2) * .22 + "px," + (e.clientY - r.top - r.height / 2) * .3 + "px)"; });
       b.addEventListener("pointerleave", function () { b.style.transform = ""; });
     });
   }
 
-  function initCoords() {
-    var c = $("[data-coords]"); if (!c || !fine) return;
-    c.hidden = true;
-    window.addEventListener("pointermove", function (e) {
-      c.hidden = false; c.textContent = "[" + e.clientX + ", " + e.clientY + "]";
-      c.style.transform = "translate(" + (e.clientX + 16) + "px," + (e.clientY + 16) + "px)";
-    }, { passive: true });
+  function initTilt() {
+    if (!fine) return;
+    $$("[data-tilt]").forEach(function (el) {
+      el.addEventListener("pointermove", function (ev) {
+        var r = el.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width - .5, y = (ev.clientY - r.top) / r.height - .5;
+        el.style.setProperty("--rx", (-y * 5) + "deg"); el.style.setProperty("--ry", (x * 5) + "deg");
+      });
+      el.addEventListener("pointerleave", function () { el.style.setProperty("--rx", "0deg"); el.style.setProperty("--ry", "0deg"); });
+    });
   }
 
-  function initCounters() {
-    var els = $$("[data-count]"); if (!els.length || !("IntersectionObserver" in window)) return;
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (e) {
-        if (!e.isIntersecting) return; io.unobserve(e.target);
-        var el = e.target, to = parseFloat(el.getAttribute("data-count")), dec = (el.getAttribute("data-count").split(".")[1] || "").length, t0 = null;
-        function step(ts) { if (!t0) t0 = ts; var p = Math.min(1, (ts - t0) / 1200), v = to * (1 - Math.pow(1 - p, 3)); el.textContent = v.toFixed(dec).replace(".", ","); if (p < 1) requestAnimationFrame(step); }
-        requestAnimationFrame(step);
-      });
-    }, { threshold: 0.01 });
-    els.forEach(function (e) { io.observe(e); });
+  function initReviews() {
+    var box = $("[data-reviews]"); if (!box) return;
+    var slides = $$("[data-slide]", box), dots = $$("[data-dot]", box); if (slides.length < 2) return;
+    var i = 0, t;
+    function show(n) { i = (n + slides.length) % slides.length; slides.forEach(function (s, k) { s.classList.toggle("is-active", k === i); }); dots.forEach(function (d, k) { d.classList.toggle("is-active", k === i); d.setAttribute("aria-current", k === i ? "true" : "false"); }); }
+    dots.forEach(function (d, k) { d.addEventListener("click", function () { show(k); restart(); }); });
+    var prev = $("[data-prev]", box), next = $("[data-next]", box);
+    if (prev) prev.addEventListener("click", function () { show(i - 1); restart(); });
+    if (next) next.addEventListener("click", function () { show(i + 1); restart(); });
+    function restart() { clearInterval(t); if (!reduced) t = setInterval(function () { show(i + 1); }, 7000); }
+    show(0); restart();
+  }
+
+  // Newsletter: demo only — nothing is sent anywhere
+  function initForm() {
+    var f = $("[data-newsletter]"); if (!f) return;
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var msg = $("[data-form-msg]", f);
+      f.classList.add("is-done");
+      if (msg) msg.textContent = "Esto es una maqueta: en la web final aquí se apuntarán tus clientas. No se ha enviado nada.";
+    });
   }
 
   function initYear() { $$("[data-year]").forEach(function (e) { e.textContent = new Date().getFullYear(); }); }
 
   function boot() {
-    safe(initSplash, "splash"); safe(initNav, "nav"); safe(initReveals, "reveals"); safe(initTilt, "tilt");
-    safe(initRotator, "rotator"); safe(initProgress, "progress"); safe(initMagnetic, "magnetic");
-    safe(initCoords, "coords"); safe(initCounters, "counters"); safe(initYear, "year");
+    safe(initHeader, "header"); safe(initMenu, "menu"); safe(initReveals, "reveals"); safe(initParallax, "parallax");
+    safe(initMagnetic, "magnetic"); safe(initTilt, "tilt"); safe(initReviews, "reviews"); safe(initForm, "form"); safe(initYear, "year");
     document.documentElement.classList.add("is-ready");
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
